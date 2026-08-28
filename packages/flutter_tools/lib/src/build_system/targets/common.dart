@@ -10,6 +10,7 @@ import '../../base/file_system.dart';
 import '../../base/io.dart';
 import '../../build_info.dart';
 import '../../compile.dart';
+import '../../convert.dart';
 import '../../dart/package_map.dart';
 import '../../darwin/darwin.dart';
 import '../../devfs.dart';
@@ -28,6 +29,29 @@ import 'native_assets.dart';
 
 /// Copies the pre-built flutter bundle.
 // This is a one-off rule for implementing build bundle in terms of assemble.
+/// The `version.json` payload that `package_info_plus` and similar packages read.
+///
+/// Built from the pubspec via [FlutterProject.getVersionInfo], with
+/// `--build-number` and `--build-name` overriding what the manifest declares.
+///
+/// Every platform surfaces this somehow -- Windows from the executable's
+/// resources, macOS and iOS from Info.plist, Android from the PackageManager --
+/// and the ones that ship a Flutter bundle write it as a file. Keeping the
+/// construction here means those writers agree on the payload.
+String buildVersionInfo(Map<String, String> defines) {
+  final versionInfo = jsonDecode(FlutterProject.current().getVersionInfo()) as Map<String, dynamic>;
+
+  if (defines.containsKey(kBuildNumber)) {
+    versionInfo['build_number'] = defines[kBuildNumber];
+  }
+
+  if (defines.containsKey(kBuildName)) {
+    versionInfo['version'] = defines[kBuildName];
+  }
+
+  return jsonEncode(versionInfo);
+}
+
 class CopyFlutterBundle extends Target {
   const CopyFlutterBundle();
 
@@ -95,6 +119,7 @@ class CopyFlutterBundle extends Target {
       buildMode: buildMode,
       flavor: flavor,
       additionalContent: <String, DevFSContent>{
+        'version.json': DevFSStringContent(buildVersionInfo(environment.defines)),
         'NativeAssetsManifest.json': DevFSFileContent(
           environment.buildDir.childFile('native_assets.json'),
         ),

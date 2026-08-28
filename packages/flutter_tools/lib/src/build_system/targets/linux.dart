@@ -5,10 +5,8 @@
 import '../../artifacts.dart';
 import '../../base/file_system.dart';
 import '../../build_info.dart';
-import '../../convert.dart';
 import '../../devfs.dart';
 import '../../isolated/native_assets/dart_hook_result.dart';
-import '../../project.dart';
 import '../build_system.dart';
 import '../depfile.dart';
 import '../exceptions.dart';
@@ -129,7 +127,7 @@ abstract class BundleLinuxAssets extends Target {
           .childFile('app.dill')
           .copySync(outputDirectory.childFile('kernel_blob.bin').path);
     }
-    final String versionInfo = getVersionInfo(environment.defines);
+    final String versionInfo = buildVersionInfo(environment.defines);
     final DartHooksResult dartHookResult = await LinkHooks.loadHookResult(environment);
     final Depfile depfile = await copyAssets(
       environment,
@@ -149,22 +147,6 @@ abstract class BundleLinuxAssets extends Target {
       depfile,
       environment.buildDir.childFile('flutter_assets.d'),
     );
-  }
-
-  /// Return json encoded string that contains data about version for package_info
-  String getVersionInfo(Map<String, String> defines) {
-    final versionInfo =
-        jsonDecode(FlutterProject.current().getVersionInfo()) as Map<String, dynamic>;
-
-    if (defines.containsKey(kBuildNumber)) {
-      versionInfo['build_number'] = defines[kBuildNumber];
-    }
-
-    if (defines.containsKey(kBuildName)) {
-      versionInfo['version'] = defines[kBuildName];
-    }
-
-    return jsonEncode(versionInfo);
   }
 }
 

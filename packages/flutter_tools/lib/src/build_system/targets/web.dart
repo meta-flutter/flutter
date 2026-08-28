@@ -896,18 +896,7 @@ class WebReleaseBundle extends Target {
 
   /// Create version.json file that contains data about version for package_info
   void createVersionFile(Environment environment, Map<String, String> defines) {
-    final versionInfo =
-        jsonDecode(FlutterProject.current().getVersionInfo()) as Map<String, dynamic>;
-
-    if (defines.containsKey(kBuildNumber)) {
-      versionInfo['build_number'] = defines[kBuildNumber];
-    }
-
-    if (defines.containsKey(kBuildName)) {
-      versionInfo['version'] = defines[kBuildName];
-    }
-
-    environment.outputDir.childFile('version.json').writeAsStringSync(jsonEncode(versionInfo));
+    environment.outputDir.childFile('version.json').writeAsStringSync(buildVersionInfo(defines));
   }
 
   Depfile _bundleLocalRobotoFallback(Environment environment, Depfile depfile) {
